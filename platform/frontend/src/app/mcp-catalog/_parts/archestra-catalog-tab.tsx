@@ -219,6 +219,8 @@ export function ArchestraCatalogTab({
     }>,
   ) => {
     // Rewrite redirect URIs to prefer platform callback (port 3000)
+    // For servers with requires_proxy, keep the original OAuth config as-is
+    // (proxy servers handle OAuth themselves, so no URI rewriting is needed)
     const rewrittenOauth =
       server.oauth_config && !server.oauth_config.requires_proxy
         ? {
@@ -229,7 +231,7 @@ export function ArchestraCatalogTab({
                 : u,
             ),
           }
-        : undefined;
+        : server.oauth_config;
 
     let localConfig:
       | archestraApiTypes.CreateInternalMcpCatalogItemData["body"]["localConfig"]
