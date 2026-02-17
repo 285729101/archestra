@@ -425,6 +425,40 @@ async function fetchCohereModels(apiKey: string): Promise<ModelInfo[]> {
 }
 
 /**
+ * Fetch models from Perplexity API (OpenAI-compatible)
+ *
+ * Note: Perplexity doesn't have a /models endpoint so we return hardcoded models.
+ * @see https://docs.perplexity.ai/guides/model-cards
+ */
+async function fetchPerplexityModels(_apiKey: string): Promise<ModelInfo[]> {
+  // Perplexity doesn't expose a models listing endpoint, so we return known models
+  const models: ModelInfo[] = [
+    {
+      id: "sonar",
+      displayName: "Sonar",
+      provider: "perplexity" as const,
+    },
+    {
+      id: "sonar-pro",
+      displayName: "Sonar Pro",
+      provider: "perplexity" as const,
+    },
+    {
+      id: "sonar-reasoning",
+      displayName: "Sonar Reasoning",
+      provider: "perplexity" as const,
+    },
+    {
+      id: "sonar-reasoning-pro",
+      displayName: "Sonar Reasoning Pro",
+      provider: "perplexity" as const,
+    },
+  ];
+
+  return models;
+}
+
+/**
  * Fetch models from Zhipuai API
  */
 async function fetchZhipuaiModels(apiKey: string): Promise<ModelInfo[]> {
@@ -736,6 +770,7 @@ async function getProviderApiKey({
     openai: () => config.chat.openai.apiKey || null,
     vllm: () => config.chat.vllm.apiKey || "", // vLLM typically doesn't require API keys
     zhipuai: () => config.chat.zhipuai?.apiKey || null,
+    perplexity: () => config.chat.perplexity?.apiKey || null,
     bedrock: () => config.chat.bedrock.apiKey || null,
   };
 
@@ -757,6 +792,7 @@ const modelFetchers: Record<
   ollama: fetchOllamaModels,
   cohere: fetchCohereModels,
   zhipuai: fetchZhipuaiModels,
+  perplexity: fetchPerplexityModels,
 };
 
 // Register all model fetchers with the sync service
@@ -823,9 +859,14 @@ export async function fetchModelsForProvider({
   try {
     let models: ModelInfo[] = [];
     if (
-      ["anthropic", "cerebras", "cohere", "mistral", "openai"].includes(
-        provider,
-      )
+      [
+        "anthropic",
+        "cerebras",
+        "cohere",
+        "mistral",
+        "openai",
+        "perplexity",
+      ].includes(provider)
     ) {
       if (apiKey) {
         models = await modelFetchers[provider](apiKey);

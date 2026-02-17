@@ -39,6 +39,7 @@ const fetchUsageExtractors: Record<SupportedProvider, UsageExtractor> = {
   anthropic: getAnthropicUsage,
   cohere: getCohereUsage,
   zhipuai: getZhipuaiUsage,
+  perplexity: getOpenAIUsage,
   gemini: null,
   bedrock: null,
 };
