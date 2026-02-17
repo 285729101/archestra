@@ -154,14 +154,28 @@ describe("OrganizationModel", () => {
       expect(updated?.customFont).toBe("inter");
     });
 
-    test("should reject non-PNG logo", async ({ makeOrganization }) => {
+    test("should reject non-image data URI", async ({ makeOrganization }) => {
       const org = await makeOrganization();
 
       await expect(
         OrganizationModel.patch(org.id, {
-          logo: "data:image/jpeg;base64,/9j/4AAQSkZJRg==",
+          logo: "data:text/plain;base64,SGVsbG8gV29ybGQ=",
         }),
-      ).rejects.toThrow("Logo must be a PNG image in base64 format");
+      ).rejects.toThrow(
+        "Logo must be a valid image (PNG, JPEG, GIF, SVG, or WebP) in Base64 data URI format",
+      );
+    });
+
+    test("should reject plain text logo", async ({ makeOrganization }) => {
+      const org = await makeOrganization();
+
+      await expect(
+        OrganizationModel.patch(org.id, {
+          logo: "NotAnImageJustText",
+        }),
+      ).rejects.toThrow(
+        "Logo must be a valid image (PNG, JPEG, GIF, SVG, or WebP) in Base64 data URI format",
+      );
     });
 
     test("should accept valid PNG logo", async ({ makeOrganization }) => {
@@ -174,6 +188,78 @@ describe("OrganizationModel", () => {
       });
 
       expect(updated?.logo).toBe(validLogo);
+    });
+
+    test("should accept valid JPEG logo", async ({ makeOrganization }) => {
+      const org = await makeOrganization();
+      const validLogo = "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
+
+      const updated = await OrganizationModel.patch(org.id, {
+        logo: validLogo,
+      });
+
+      expect(updated?.logo).toBe(validLogo);
+    });
+
+    test("should accept valid WebP logo", async ({ makeOrganization }) => {
+      const org = await makeOrganization();
+      const validLogo =
+        "data:image/webp;base64,UklGRh4AAABXRUJQVlA4IBIAAAAwAQCdASoBAAEAAQAcJYgCdAEO/hepAA==";
+
+      const updated = await OrganizationModel.patch(org.id, {
+        logo: validLogo,
+      });
+
+      expect(updated?.logo).toBe(validLogo);
+    });
+
+    test("should accept valid GIF logo", async ({ makeOrganization }) => {
+      const org = await makeOrganization();
+      const validLogo =
+        "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
+      const updated = await OrganizationModel.patch(org.id, {
+        logo: validLogo,
+      });
+
+      expect(updated?.logo).toBe(validLogo);
+    });
+
+    test("should accept valid SVG logo", async ({ makeOrganization }) => {
+      const org = await makeOrganization();
+      const validLogo =
+        "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4=";
+
+      const updated = await OrganizationModel.patch(org.id, {
+        logo: validLogo,
+      });
+
+      expect(updated?.logo).toBe(validLogo);
+    });
+
+    test("should reject logo exceeding 2MB", async ({ makeOrganization }) => {
+      const org = await makeOrganization();
+      // Create a Base64 string exceeding 2MB (~2.66MB in Base64)
+      const largeBase64 = "A".repeat(3 * 1024 * 1024);
+      const oversizedLogo = `data:image/png;base64,${largeBase64}`;
+
+      await expect(
+        OrganizationModel.patch(org.id, { logo: oversizedLogo }),
+      ).rejects.toThrow("Logo file size must not exceed 2MB");
+    });
+
+    test("should allow setting logo to null", async ({ makeOrganization }) => {
+      const org = await makeOrganization();
+      const validLogo =
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB";
+
+      // First set a logo
+      await OrganizationModel.patch(org.id, { logo: validLogo });
+
+      // Then remove it
+      const updated = await OrganizationModel.patch(org.id, { logo: null });
+
+      expect(updated?.logo).toBeNull();
     });
 
     test("should return null for non-existent organization", async () => {

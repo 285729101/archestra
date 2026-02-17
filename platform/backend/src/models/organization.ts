@@ -2,10 +2,11 @@ import { DEFAULT_THEME_ID, type OrganizationCustomFont } from "@shared";
 import { eq } from "drizzle-orm";
 import db, { schema } from "@/database";
 import logger from "@/logging";
-import type {
-  Organization,
-  PublicAppearance,
-  UpdateOrganization,
+import {
+  ApiError,
+  type Organization,
+  type PublicAppearance,
+  type UpdateOrganization,
 } from "@/types";
 
 class OrganizationModel {
@@ -76,16 +77,19 @@ class OrganizationModel {
     if ("logo" in data && data.logo) {
       const logo = data.logo;
 
-      if (!logo.startsWith("data:image/png;base64,")) {
-        throw new Error("Logo must be a PNG image in base64 format");
+      if (!/^data:image\/(png|jpeg|gif|svg\+xml|webp);base64,/.test(logo)) {
+        throw new ApiError(
+          400,
+          "Logo must be a valid image (PNG, JPEG, GIF, SVG, or WebP) in Base64 data URI format",
+        );
       }
 
-      // Check size (rough estimate: base64 is ~1.33x original size)
-      // 2MB * 1.33 = ~2.66MB in base64
-      const maxSize = 2.66 * 1024 * 1024;
-      if (logo.length > maxSize) {
-        // ~2.66MB
-        throw new Error("Logo must be less than 2MB");
+      // Check size: 2MB file limit. Base64 encodes 3 bytes into 4 chars,
+      // so 2MB ~= 2,796,203 Base64 characters (including data URI prefix overhead).
+      const maxBase64Length = Math.ceil(2 * 1024 * 1024 * (4 / 3));
+      const base64Part = logo.split(",")[1] || "";
+      if (base64Part.length > maxBase64Length) {
+        throw new ApiError(400, "Logo file size must not exceed 2MB");
       }
     }
 
